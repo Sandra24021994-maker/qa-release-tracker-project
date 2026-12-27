@@ -29,6 +29,7 @@ public class DefectService
     public async Task<DefectDto> CreateAsync(CreateDefectRequest request, CancellationToken cancellationToken = default)
     {
         ValidateText(request.Title, request.Description, request.StepsToReproduce, request.ExpectedResult, request.ActualResult, request.ExternalKey);
+        ValidateEnums(request.Severity, request.Status);
 
         var release = await _repository.GetReleaseAsync(request.ReleaseId, cancellationToken)
             ?? throw new NotFoundException($"Release {request.ReleaseId} was not found.");
@@ -59,6 +60,7 @@ public class DefectService
     public async Task<DefectDto> UpdateAsync(int id, UpdateDefectRequest request, CancellationToken cancellationToken = default)
     {
         ValidateText(request.Title, request.Description, request.StepsToReproduce, request.ExpectedResult, request.ActualResult, request.ExternalKey);
+        ValidateEnums(request.Severity, request.Status);
 
         var defect = await _repository.GetDefectAsync(id, cancellationToken)
             ?? throw new NotFoundException($"Defect {id} was not found.");
@@ -145,6 +147,19 @@ public class DefectService
         if (release.Status is ReleaseStatus.Approved or ReleaseStatus.Released)
         {
             throw new DomainException("Defects cannot be changed on an approved or released version.");
+        }
+    }
+
+    private static void ValidateEnums(DefectSeverity severity, DefectStatus status)
+    {
+        if (!Enum.IsDefined(severity))
+        {
+            throw new ValidationException("Defect severity is invalid.");
+        }
+
+        if (!Enum.IsDefined(status))
+        {
+            throw new ValidationException("Defect status is invalid.");
         }
     }
 

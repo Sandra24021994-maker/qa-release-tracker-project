@@ -59,6 +59,11 @@ public class ReleaseService
         var project = await _repository.GetProjectByIdAsync(request.ProjectId, cancellationToken)
             ?? throw new NotFoundException($"Project {request.ProjectId} was not found.");
 
+        if (!Enum.IsDefined(request.TargetEnv))
+        {
+            throw new ValidationException("Target environment is invalid.");
+        }
+
         var version = request.Version.Trim();
         if (version.Length > 50)
         {
@@ -98,6 +103,11 @@ public class ReleaseService
         if (release.Status is ReleaseStatus.Approved or ReleaseStatus.Released)
         {
             throw new DomainException("An approved or released version cannot be edited.");
+        }
+
+        if (!Enum.IsDefined(request.TargetEnv))
+        {
+            throw new ValidationException("Target environment is invalid.");
         }
 
         var version = request.Version.Trim();
