@@ -58,11 +58,11 @@ else
                         @if (release.Status is not ReleaseStatus.Approved and not ReleaseStatus.Released)
                         {
                             <a href="/Releases/Edit?id=@release.Id">Edit</a>
+                            <form method="post" asp-page-handler="Evaluate">
+                                <input type="hidden" name="id" value="@release.Id" />
+                                <button type="submit">Evaluate</button>
+                            </form>
                         }
-                        <form method="post" asp-page-handler="Evaluate">
-                            <input type="hidden" name="id" value="@release.Id" />
-                            <button type="submit">Evaluate</button>
-                        </form>
                     </td>
                 </tr>
             }

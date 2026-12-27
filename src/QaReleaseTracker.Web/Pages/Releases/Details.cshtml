@@ -28,15 +28,18 @@
         @if (Model.CanEdit)
         {
             <a class="button" href="/Releases/Edit?id=@Model.Release.Id">Edit release</a>
+            <form method="post" asp-page-handler="Evaluate" asp-route-id="@Model.Release.Id">
+                <input type="hidden" name="id" value="@Model.Release.Id" />
+                <button class="button" type="submit">Evaluate</button>
+            </form>
         }
-        <form method="post" asp-page-handler="Evaluate" asp-route-id="@Model.Release.Id">
-            <input type="hidden" name="id" value="@Model.Release.Id" />
-            <button class="button" type="submit">Evaluate</button>
-        </form>
-        <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Release.Id">
-            <input type="hidden" name="id" value="@Model.Release.Id" />
-            <button type="submit">Approve</button>
-        </form>
+        @if (Model.Release.Status == ReleaseStatus.Ready)
+        {
+            <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Release.Id">
+                <input type="hidden" name="id" value="@Model.Release.Id" />
+                <button type="submit">Approve</button>
+            </form>
+        }
         <a class="button secondary" href="/api/releases/@Model.Release.Id/readiness">JSON</a>
         <a class="button secondary" href="/api/releases/@Model.Release.Id/readiness?format=csv">CSV</a>
     </div>
