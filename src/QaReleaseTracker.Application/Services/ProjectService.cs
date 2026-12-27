@@ -35,7 +35,17 @@ public class ProjectService
             throw new ValidationException("Project code is required.");
         }
 
+        if (request.Name.Trim().Length > 200)
+        {
+            throw new ValidationException("Project name cannot exceed 200 characters.");
+        }
+
         var code = request.Code.Trim().ToUpperInvariant();
+        if (code.Length > 50)
+        {
+            throw new ValidationException("Project code cannot exceed 50 characters.");
+        }
+
         var existing = await _repository.GetProjectByCodeAsync(code, cancellationToken);
         if (existing is not null)
         {
