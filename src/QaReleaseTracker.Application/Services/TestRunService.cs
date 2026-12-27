@@ -112,6 +112,11 @@ public class TestRunService
             throw new ValidationException("Test counts cannot be negative.");
         }
 
+        if (totalTests == 0)
+        {
+            throw new ValidationException("Total tests must be greater than 0.");
+        }
+
         if ((long)passed + failed + skipped != totalTests)
         {
             throw new ValidationException("Passed + Failed + Skipped must equal TotalTests.");
