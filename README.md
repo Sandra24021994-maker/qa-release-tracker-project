@@ -18,6 +18,17 @@ Main features:
 - **Code:** C# / ASP.NET Core
 - **Database:** MySQL 8.4
 
+## Project structure
+
+The solution has four projects:
+
+- `QaReleaseTracker.Domain` — entities, enums, exceptions, and release gate rules
+- `QaReleaseTracker.Application` — services, validation, and repository interface
+- `QaReleaseTracker.Infrastructure` — Entity Framework Core and MySQL
+- `QaReleaseTracker.Web` — Razor Pages, REST API, login, and file uploads
+
+Each gate rule is a class. `HasTestRunsRule`, `PassRateThresholdRule`, `NoOpenBlockersRule`, `NoOpenCriticalDefectsRule`, and `NoFailedTestsOnLatestRunsRule` inherit from `ReleaseGateRule` and implement `IReleaseGateRule`. Evaluation calls `Evaluate` on each rule through that interface.
+
 Run every command from the repository root, the folder that contains this `README.md`.
 
 ## Prerequisites
@@ -96,16 +107,17 @@ If startup fails, MySQL is not running on port 3306 or the `qa` user is missing.
 
 ## Quick test
 
-Use a fresh database for the expected seed state. On first start, **PORTAL 1.5.0** is Draft and has no test runs.
+Use a fresh database for the expected seed state. On first start, **PORTAL 1.5.0** is Draft and has no test runs. If that version was already used, drop and recreate the database, then start the app again.
 
 1. Open http://localhost:5014 and sign in with `qa` / `Qa123!`.
-2. On **PORTAL 1.5.0**, click **Details**.
+2. On **PORTAL 1.5.0**, click **Details**. Pass rate should show `-` because there are no test runs yet.
 3. Add a test run:
    - Suite: `Smoke`
    - Total: `40`
    - Passed: `40`
    - Failed: `0`
    - Skipped: `0`
+   - Total must be greater than 0.
    - `Passed + Failed + Skipped` must equal `Total`.
 4. Add a defect with title `Sample defect` and severity `Low`. Leave **Blocker** unchecked.
 5. Click **Evaluate**. The release should become **Ready** if the gate rules pass.
@@ -116,6 +128,7 @@ Optional checks:
 
 - **PORTAL 1.4.0** has a flaky Smoke suite: the first run failed, the later run passed.
 - JSON / CSV on the details page download the readiness report.
+- For a release with no test runs, the details page and CSV show pass rate `-`, and JSON shows `"passRate": null`.
 
 ## Check MySQL
 
@@ -151,7 +164,7 @@ SELECT id, version, status FROM releases;
 SELECT * FROM v_release_metrics;
 ```
 
-Expected tables include `projects`, `releases`, `test_runs`, `defects`, `release_gates`, `users`, and the view `v_release_metrics`.
+Expected tables include `projects`, `releases`, `test_runs`, `defects`, `defect_attachments`, `release_gates`, `users`, and the view `v_release_metrics`.
 
 After the quick test, `PORTAL 1.5.0` should have at least one test run, and `PAY 2.1.0` should still be `Blocked`.
 
@@ -166,3 +179,5 @@ A release is **Ready** only if all of these pass:
 5. Latest run of each suite has no failed tests
 
 Approve works only for a Ready release whose current gates still pass.
+
+If a release has no test runs, pass rate is not calculated. The overview and details pages show `-`.
