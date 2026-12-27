@@ -35,7 +35,7 @@ public class ReleaseService
                 release.TargetEnv,
                 release.Status,
                 release.ReleaseDate,
-                metric?.PassRate,
+                metric is null || metric.TestRunCount == 0 ? null : metric.PassRate,
                 metric?.OpenBlockers ?? 0,
                 metric?.FlakySuites ?? 0);
         }).ToList();
