@@ -89,7 +89,7 @@ public static class ReleaseGateRules
         var passRate = total == 0 ? 0 : Math.Round(passed * 100m / total, 2);
 
         return passRate >= MinimumPassRate
-            ? new GateEvaluation(PassRateThreshold, GateResult.Passed, $"Pass rate {passRate}% is above the {MinimumPassRate}% threshold.")
+            ? new GateEvaluation(PassRateThreshold, GateResult.Passed, $"Pass rate {passRate}% meets the {MinimumPassRate}% threshold.")
             : new GateEvaluation(PassRateThreshold, GateResult.Failed, $"Pass rate {passRate}% is below the {MinimumPassRate}% threshold.");
     }
 
