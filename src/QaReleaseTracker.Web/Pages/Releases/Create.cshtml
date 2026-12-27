@@ -1,0 +1,73 @@
+@page
+@model QaReleaseTracker.Web.Pages.Releases.CreateModel
+@{
+    ViewData["Title"] = "New release";
+}
+
+<section class="page-head">
+    <div>
+        <p class="page-kicker">Releases</p>
+        <h1>New release</h1>
+        <p>Create a draft version and start tracking readiness.</p>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert">@Model.Error</div>
+}
+
+<form method="post" class="stack form-card" data-validate>
+    <div class="field">
+        <label asp-for="ProjectId">Project <span class="req" aria-hidden="true">*</span></label>
+        <select asp-for="ProjectId" required aria-required="true" class="@(Model.FieldErrors.ContainsKey("ProjectId") ? "is-invalid" : null)">
+            <option value="">Select a project</option>
+            @foreach (var project in Model.Projects)
+            {
+                <option value="@project.Id">@project.Code — @project.Name</option>
+            }
+        </select>
+        @if (Model.FieldErrors.TryGetValue("ProjectId", out var projectError))
+        {
+            <p class="field-error">@projectError</p>
+        }
+        else
+        {
+            <p class="field-error" hidden></p>
+        }
+    </div>
+    <div class="field">
+        <label asp-for="Version">Version <span class="req" aria-hidden="true">*</span></label>
+        <input asp-for="Version" required aria-required="true" class="@(Model.FieldErrors.ContainsKey("Version") ? "is-invalid" : null)" />
+        @if (Model.FieldErrors.TryGetValue("Version", out var versionError))
+        {
+            <p class="field-error">@versionError</p>
+        }
+        else
+        {
+            <p class="field-error" hidden></p>
+        }
+    </div>
+    <div class="field">
+        <label asp-for="TargetEnv">Target environment <span class="req" aria-hidden="true">*</span></label>
+        <select asp-for="TargetEnv" required aria-required="true" class="@(Model.FieldErrors.ContainsKey("TargetEnv") ? "is-invalid" : null)">
+            <option value="">Select an environment</option>
+            <option value="Dev">Dev</option>
+            <option value="Staging">Staging</option>
+            <option value="Production">Production</option>
+        </select>
+        @if (Model.FieldErrors.TryGetValue("TargetEnv", out var envError))
+        {
+            <p class="field-error">@envError</p>
+        }
+        else
+        {
+            <p class="field-error" hidden></p>
+        }
+    </div>
+    <div class="field">
+        <label asp-for="ReleaseDate">Planned date</label>
+        <input asp-for="ReleaseDate" type="date" />
+    </div>
+    <button class="button" type="submit">Create release</button>
+</form>

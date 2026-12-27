@@ -1,0 +1,73 @@
+@page
+@model QaReleaseTracker.Web.Pages.RegisterModel
+@{
+    ViewData["Title"] = "Register";
+}
+
+<section class="auth-shell">
+    <div class="auth-card">
+        <p class="page-kicker">Get started</p>
+        <h1>Create account</h1>
+        <p>Register to review releases and run evaluation.</p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Error))
+        {
+            <div class="alert">@Model.Error</div>
+        }
+
+        <form method="post" class="stack" data-validate>
+            <div class="field">
+                <label asp-for="DisplayName">Display name <span class="req" aria-hidden="true">*</span></label>
+                <input asp-for="DisplayName" autocomplete="name" required aria-required="true" class="@(Model.FieldErrors.ContainsKey("DisplayName") ? "is-invalid" : null)" />
+                @if (Model.FieldErrors.TryGetValue("DisplayName", out var displayNameError))
+                {
+                    <p class="field-error">@displayNameError</p>
+                }
+                else
+                {
+                    <p class="field-error" hidden></p>
+                }
+            </div>
+            <div class="field">
+                <label asp-for="Username">Username <span class="req" aria-hidden="true">*</span></label>
+                <input asp-for="Username" autocomplete="username" required aria-required="true" class="@(Model.FieldErrors.ContainsKey("Username") ? "is-invalid" : null)" />
+                <p class="field-hint">3 to 80 characters. Letters, numbers, dots, underscores, and hyphens.</p>
+                @if (Model.FieldErrors.TryGetValue("Username", out var usernameError))
+                {
+                    <p class="field-error">@usernameError</p>
+                }
+                else
+                {
+                    <p class="field-error" hidden></p>
+                }
+            </div>
+            <div class="field">
+                <label asp-for="Password">Password <span class="req" aria-hidden="true">*</span></label>
+                <input asp-for="Password" type="password" autocomplete="new-password" required aria-required="true" class="@(Model.FieldErrors.ContainsKey("Password") ? "is-invalid" : null)" />
+                <p class="field-hint">At least 8 characters, with a letter and a number.</p>
+                @if (Model.FieldErrors.TryGetValue("Password", out var passwordError))
+                {
+                    <p class="field-error">@passwordError</p>
+                }
+                else
+                {
+                    <p class="field-error" hidden></p>
+                }
+            </div>
+            <div class="field">
+                <label asp-for="ConfirmPassword">Confirm password <span class="req" aria-hidden="true">*</span></label>
+                <input asp-for="ConfirmPassword" type="password" autocomplete="new-password" required aria-required="true" class="@(Model.FieldErrors.ContainsKey("ConfirmPassword") ? "is-invalid" : null)" />
+                @if (Model.FieldErrors.TryGetValue("ConfirmPassword", out var confirmError))
+                {
+                    <p class="field-error">@confirmError</p>
+                }
+                else
+                {
+                    <p class="field-error" hidden></p>
+                }
+            </div>
+            <button class="button" type="submit">Register</button>
+        </form>
+        <p class="hint">Already have an account? <a href="/Login">Sign in</a></p>
+    </div>
+</section>

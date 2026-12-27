@@ -1,0 +1,313 @@
+@page
+@model QaReleaseTracker.Web.Pages.Releases.DetailsModel
+@{
+    ViewData["Title"] = $"Release {Model.Release?.Version}";
+}
+
+@if (Model.Release is null || Model.Readiness is null)
+{
+    ViewData["Title"] = "Release not found";
+    <section class="empty-state">
+        <h1>Release was not found</h1>
+        <p>The requested version is missing or no longer available.</p>
+        <a class="button" href="/">Back to overview</a>
+    </section>
+    return;
+}
+
+<section class="page-head">
+    <div>
+        <p class="page-kicker">@Model.Release.ProjectName</p>
+        <h1>@Model.Release.ProjectCode @Model.Release.Version</h1>
+        <p class="meta-row">
+            <span>@Model.Release.TargetEnv</span>
+            <span class="badge status-@Model.Release.Status.ToString().ToLowerInvariant()">@Model.Release.Status</span>
+        </p>
+    </div>
+    <div class="head-actions">
+        @if (Model.CanEdit)
+        {
+            <a class="button" href="/Releases/Edit?id=@Model.Release.Id">Edit release</a>
+        }
+        <form method="post" asp-page-handler="Evaluate" asp-route-id="@Model.Release.Id">
+            <input type="hidden" name="id" value="@Model.Release.Id" />
+            <button class="button" type="submit">Evaluate</button>
+        </form>
+        <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Release.Id">
+            <input type="hidden" name="id" value="@Model.Release.Id" />
+            <button type="submit">Approve</button>
+        </form>
+        <a class="button secondary" href="/api/releases/@Model.Release.Id/readiness">JSON</a>
+        <a class="button secondary" href="/api/releases/@Model.Release.Id/readiness?format=csv">CSV</a>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert @(Model.IsError ? null : "success")">@Model.Message</div>
+}
+
+<section class="cards">
+    <article>
+        <h2>Readiness score</h2>
+        <p class="score">@Model.Readiness.Score</p>
+    </article>
+    <article>
+        <h2>Pass rate</h2>
+        <p class="score">@Model.Readiness.PassRate%</p>
+    </article>
+    <article>
+        <h2>Open blockers</h2>
+        <p class="score">@Model.Readiness.OpenBlockers</p>
+    </article>
+    <article>
+        <h2>Flaky suites</h2>
+        <p class="score">@Model.Readiness.FlakySuites</p>
+    </article>
+</section>
+
+@if (Model.Readiness.BlockingReasons.Count > 0)
+{
+    <section class="panel block-reasons">
+        <h2>Blocking reasons</h2>
+        <ul>
+        @foreach (var reason in Model.Readiness.BlockingReasons)
+        {
+            <li>@reason</li>
+        }
+        </ul>
+    </section>
+}
+
+<section>
+    <h2>Gate results</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Rule</th><th>Result</th><th>Reason</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var gate in Model.Readiness.Gates)
+            {
+                <tr>
+                    <td>@gate.RuleName</td>
+                    <td class="@(gate.Passed ? "gate-pass" : "gate-fail")">@(gate.Passed ? "Passed" : "Failed")</td>
+                    <td>@gate.Reason</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="split">
+    <div class="panel">
+        <h2>Test runs</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Suite</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Pass rate</th><th>Executed at</th><th></th></tr>
+                </thead>
+                <tbody>
+                @if (Model.Release.TestRuns.Count == 0)
+                {
+                    <tr><td colspan="7">No test runs yet.</td></tr>
+                }
+                else
+                {
+                    @foreach (var run in Model.Release.TestRuns)
+                    {
+                        <tr>
+                            <td>@run.SuiteName</td>
+                            <td>@run.Passed</td>
+                            <td>@run.Failed</td>
+                            <td>@run.Skipped</td>
+                            <td>@run.PassRate%</td>
+                            <td>@run.ExecutedAt.ToLocalTime()</td>
+                            <td class="actions">
+                                @if (Model.CanEdit)
+                                {
+                                    <a href="/TestRuns/Edit?id=@run.Id">Edit</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.CanEdit)
+        {
+        <h3>Add test run</h3>
+        <form method="post" asp-page-handler="AddTestRun" asp-route-id="@Model.Release.Id" class="stack" data-validate>
+            <input type="hidden" name="id" value="@Model.Release.Id" />
+            <div class="field">
+                <label for="suiteName">Suite <span class="req" aria-hidden="true">*</span></label>
+                <input id="suiteName" name="suiteName" value="@Model.SuiteName" required aria-required="true" />
+                <p class="field-error" hidden></p>
+            </div>
+            <div class="field">
+                <label for="totalTests">Total <span class="req" aria-hidden="true">*</span></label>
+                <input id="totalTests" name="totalTests" type="number" min="0" value="@Model.TotalTests" required aria-required="true" />
+                <p class="field-error" hidden></p>
+            </div>
+            <div class="field">
+                <label for="passed">Passed <span class="req" aria-hidden="true">*</span></label>
+                <input id="passed" name="passed" type="number" min="0" value="@Model.Passed" required aria-required="true" />
+                <p class="field-error" hidden></p>
+            </div>
+            <div class="field">
+                <label for="failed">Failed <span class="req" aria-hidden="true">*</span></label>
+                <input id="failed" name="failed" type="number" min="0" value="@Model.Failed" required aria-required="true" />
+                <p class="field-error" hidden></p>
+            </div>
+            <div class="field">
+                <label for="skipped">Skipped <span class="req" aria-hidden="true">*</span></label>
+                <input id="skipped" name="skipped" type="number" min="0" value="@Model.Skipped" required aria-required="true" />
+                <p class="field-error" hidden></p>
+            </div>
+            <div class="field">
+                <label for="durationMs">Duration</label>
+                <input id="durationMs" name="durationMs" type="text" inputmode="numeric" value="@Model.DurationMs" />
+            </div>
+            <button type="submit">Save test run</button>
+        </form>
+        }
+    </div>
+    <div class="panel">
+        <h2>Defects</h2>
+        @if (Model.Release.Defects.Count == 0)
+        {
+            <p>No defects yet.</p>
+        }
+        else
+        {
+            <div class="defect-list">
+                @foreach (var defect in Model.Release.Defects)
+                {
+                    <article class="defect-card">
+                        <div class="defect-head">
+                            <div>
+                                <h3>@defect.Title</h3>
+                                <p class="meta-row">
+                                    <span>@defect.Severity</span>
+                                    <span class="badge">@defect.Status</span>
+                                    @if (defect.IsBlocker)
+                                    {
+                                        <span class="badge status-blocked">Blocker</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(defect.ExternalKey))
+                                    {
+                                        <span>@defect.ExternalKey</span>
+                                    }
+                                </p>
+                            </div>
+                            @if (Model.CanEdit)
+                            {
+                                <a class="button secondary" href="/Defects/Edit?id=@defect.Id">Edit</a>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(defect.Description))
+                        {
+                            <p class="defect-text"><strong>Description:</strong> @defect.Description</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(defect.StepsToReproduce))
+                        {
+                            <p class="defect-text"><strong>Steps to reproduce:</strong></p>
+                            <pre class="defect-pre">@defect.StepsToReproduce</pre>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(defect.ExpectedResult))
+                        {
+                            <p class="defect-text"><strong>Expected result:</strong> @defect.ExpectedResult</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(defect.ActualResult))
+                        {
+                            <p class="defect-text"><strong>Actual result:</strong> @defect.ActualResult</p>
+                        }
+                        @if (defect.Attachments.Count > 0)
+                        {
+                            <div class="attachment-grid">
+                                @foreach (var attachment in defect.Attachments)
+                                {
+                                    <article class="attachment-card">
+                                        @if (attachment.Kind == "image")
+                                        {
+                                            <img src="/Defects/File?id=@attachment.Id" alt="@attachment.FileName" />
+                                        }
+                                        else
+                                        {
+                                            <video controls src="/Defects/File?id=@attachment.Id"></video>
+                                        }
+                                        <p>@attachment.FileName</p>
+                                    </article>
+                                }
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+
+        @if (Model.CanEdit)
+        {
+        <h3>Add defect</h3>
+        <form method="post" asp-page-handler="AddDefect" asp-route-id="@Model.Release.Id" enctype="multipart/form-data" class="stack" data-validate>
+            <input type="hidden" name="id" value="@Model.Release.Id" />
+            <div class="field">
+                <label for="title">Title <span class="req" aria-hidden="true">*</span></label>
+                <input id="title" name="title" value="@Model.Title" required aria-required="true" />
+                <p class="field-error" hidden></p>
+            </div>
+            <div class="field">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="3">@Model.Description</textarea>
+            </div>
+            <div class="field">
+                <label for="stepsToReproduce">Steps to reproduce</label>
+                <textarea id="stepsToReproduce" name="stepsToReproduce" rows="4">@Model.StepsToReproduce</textarea>
+            </div>
+            <div class="field">
+                <label for="expectedResult">Expected result</label>
+                <textarea id="expectedResult" name="expectedResult" rows="3">@Model.ExpectedResult</textarea>
+            </div>
+            <div class="field">
+                <label for="actualResult">Actual result</label>
+                <textarea id="actualResult" name="actualResult" rows="3">@Model.ActualResult</textarea>
+            </div>
+            <div class="field">
+                <label for="severity">Severity <span class="req" aria-hidden="true">*</span></label>
+                <select id="severity" name="severity" required aria-required="true">
+                    <option value="">Select severity</option>
+                    @foreach (var severity in Enum.GetValues<DefectSeverity>())
+                    {
+                        if (Model.Severity == severity)
+                        {
+                            <option value="@severity" selected>@severity</option>
+                        }
+                        else
+                        {
+                            <option value="@severity">@severity</option>
+                        }
+                    }
+                </select>
+                <p class="field-error" hidden></p>
+            </div>
+            <label class="check"><input type="checkbox" name="isBlocker" value="true" @(Model.IsBlocker ? "checked" : null) /> Blocker</label>
+            <div class="field">
+                <label for="externalKey">External key</label>
+                <input id="externalKey" name="externalKey" value="@Model.ExternalKey" />
+            </div>
+            <div class="field">
+                <label for="images">Images</label>
+                <input id="images" name="images" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple />
+            </div>
+            <div class="field">
+                <label for="video">Video</label>
+                <input id="video" name="video" type="file" accept="video/mp4,video/webm" />
+            </div>
+            <button type="submit">Save defect</button>
+        </form>
+        }
+    </div>
+</section>

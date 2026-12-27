@@ -1,0 +1,69 @@
+@page
+@model QaReleaseTracker.Web.Pages.TestRuns.EditModel
+@{
+    ViewData["Title"] = Model.TestRun is null ? "Test run not found" : $"Edit {Model.TestRun.SuiteName}";
+}
+
+@if (Model.TestRun is null || Model.Release is null)
+{
+    <section class="empty-state">
+        <h1>Test run was not found</h1>
+        <p>The requested test run is missing or no longer available.</p>
+        <a class="button" href="/">Back to overview</a>
+    </section>
+    return;
+}
+
+<section class="page-head">
+    <div>
+        <p class="page-kicker">@Model.Release.ProjectCode @Model.Release.Version</p>
+        <h1>Edit test run</h1>
+        <p>Update suite results for this release.</p>
+    </div>
+    <a class="button secondary" href="/Releases/Details?id=@Model.Release.Id">Back to details</a>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert">@Model.Error</div>
+}
+
+@if (!Model.CanEdit)
+{
+    <div class="alert">Test runs cannot be changed on an approved or released version.</div>
+}
+else
+{
+    <form method="post" asp-route-id="@Model.TestRun.Id" class="stack form-card" data-validate>
+        <div class="field">
+            <label asp-for="SuiteName">Suite <span class="req" aria-hidden="true">*</span></label>
+            <input asp-for="SuiteName" required aria-required="true" />
+            <p class="field-error" hidden></p>
+        </div>
+        <div class="field">
+            <label asp-for="TotalTests">Total <span class="req" aria-hidden="true">*</span></label>
+            <input asp-for="TotalTests" type="number" min="0" required aria-required="true" />
+            <p class="field-error" hidden></p>
+        </div>
+        <div class="field">
+            <label asp-for="Passed">Passed <span class="req" aria-hidden="true">*</span></label>
+            <input asp-for="Passed" type="number" min="0" required aria-required="true" />
+            <p class="field-error" hidden></p>
+        </div>
+        <div class="field">
+            <label asp-for="Failed">Failed <span class="req" aria-hidden="true">*</span></label>
+            <input asp-for="Failed" type="number" min="0" required aria-required="true" />
+            <p class="field-error" hidden></p>
+        </div>
+        <div class="field">
+            <label asp-for="Skipped">Skipped <span class="req" aria-hidden="true">*</span></label>
+            <input asp-for="Skipped" type="number" min="0" required aria-required="true" />
+            <p class="field-error" hidden></p>
+        </div>
+        <div class="field">
+            <label asp-for="DurationMs">Duration</label>
+            <input asp-for="DurationMs" type="text" inputmode="numeric" />
+        </div>
+        <button class="button" type="submit">Save changes</button>
+    </form>
+}

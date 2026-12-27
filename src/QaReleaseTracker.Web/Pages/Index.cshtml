@@ -1,0 +1,72 @@
+@page
+@model QaReleaseTracker.Web.Pages.IndexModel
+@{
+    ViewData["Title"] = "Releases";
+}
+
+<section class="page-head">
+    <div>
+        <p class="page-kicker">Overview</p>
+        <h1>Release overview</h1>
+        <p>Status, pass rate, blockers, and flaky suites by version.</p>
+    </div>
+    <a class="button" href="/Releases/Create">New release</a>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert">@Model.Error</div>
+}
+
+@if (Model.Releases.Count == 0)
+{
+    <section class="empty-state">
+        <h2>No releases yet</h2>
+        <p>Create the first release to start tracking tests, defects, and gate results.</p>
+        <a class="button" href="/Releases/Create">New release</a>
+    </section>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Project</th>
+                    <th>Version</th>
+                    <th>Environment</th>
+                    <th>Status</th>
+                    <th>Pass rate</th>
+                    <th>Blockers</th>
+                    <th>Flaky</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var release in Model.Releases)
+            {
+                <tr>
+                    <td>@release.ProjectCode</td>
+                    <td>@release.Version</td>
+                    <td>@release.TargetEnv</td>
+                    <td><span class="badge status-@release.Status.ToString().ToLowerInvariant()">@release.Status</span></td>
+                    <td>@(release.PassRate is null ? "-" : $"{release.PassRate}%")</td>
+                    <td>@release.OpenBlockers</td>
+                    <td>@release.FlakySuites</td>
+                    <td class="actions">
+                        <a href="/Releases/Details?id=@release.Id">Details</a>
+                        @if (release.Status is not ReleaseStatus.Approved and not ReleaseStatus.Released)
+                        {
+                            <a href="/Releases/Edit?id=@release.Id">Edit</a>
+                        }
+                        <form method="post" asp-page-handler="Evaluate">
+                            <input type="hidden" name="id" value="@release.Id" />
+                            <button type="submit">Evaluate</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

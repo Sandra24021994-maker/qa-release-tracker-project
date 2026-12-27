@@ -1,0 +1,48 @@
+@page
+@model QaReleaseTracker.Web.Pages.LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<section class="auth-shell">
+    <div class="auth-card">
+        <p class="page-kicker">Welcome back</p>
+        <h1>Sign in</h1>
+        <p>Sign in to review releases and run evaluation.</p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Error))
+        {
+            <div class="alert">@Model.Error</div>
+        }
+
+        <form method="post" class="stack" data-validate>
+            <div class="field">
+                <label asp-for="Username">Username <span class="req" aria-hidden="true">*</span></label>
+                <input asp-for="Username" autocomplete="username" required aria-required="true" class="@(Model.FieldErrors.ContainsKey("Username") ? "is-invalid" : null)" />
+                @if (Model.FieldErrors.TryGetValue("Username", out var usernameError))
+                {
+                    <p class="field-error">@usernameError</p>
+                }
+                else
+                {
+                    <p class="field-error" hidden></p>
+                }
+            </div>
+            <div class="field">
+                <label asp-for="Password">Password <span class="req" aria-hidden="true">*</span></label>
+                <input asp-for="Password" type="password" autocomplete="current-password" required aria-required="true" class="@(Model.FieldErrors.ContainsKey("Password") ? "is-invalid" : null)" />
+                @if (Model.FieldErrors.TryGetValue("Password", out var passwordError))
+                {
+                    <p class="field-error">@passwordError</p>
+                }
+                else
+                {
+                    <p class="field-error" hidden></p>
+                }
+            </div>
+            <button class="button" type="submit">Sign in</button>
+        </form>
+        <p class="hint">Demo accounts: <code>qa</code> / <code>Qa123!</code> or <code>admin</code> / <code>Admin123!</code></p>
+        <p class="hint">Need an account? <a href="/Register">Register</a></p>
+    </div>
+</section>

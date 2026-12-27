@@ -1,0 +1,154 @@
+# QA Release Tracker
+
+Faculty project for tracking release readiness: test runs, defects, gate rules, and a readiness report.
+
+- **Code:** C# / ASP.NET Core
+- **Database:** MySQL 8.4
+
+Run every command from the repository root, the folder that contains this `README.md`.
+
+## Prerequisites
+
+- .NET 10 SDK
+- MySQL 8 on port 3306, using **one** of these:
+  - Docker Desktop, or
+  - a local MySQL 8 install
+
+If Docker is not installed, skip the Docker steps and use local MySQL.
+
+## Start MySQL
+
+### Option A: Docker
+
+1. Start Docker Desktop.
+2. From the repository root:
+
+```bash
+docker compose up -d
+```
+
+3. Wait until the container is healthy:
+
+```bash
+docker compose ps
+```
+
+Docker creates the database and user `qa` / `qa_dev_password`.
+
+### Option B: Local MySQL
+
+1. Start the MySQL 8 service so it listens on port 3306.
+2. Open a MySQL client as `root`. In MySQL Workbench, connect as `root`. In a terminal:
+
+```bash
+mysql -u root -p
+```
+
+On Windows, if `mysql` is not recognized, use the full path, for example:
+
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p
+```
+
+3. Run:
+
+```sql
+CREATE DATABASE IF NOT EXISTS qa_release_tracker CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'qa'@'localhost' IDENTIFIED BY 'qa_dev_password';
+GRANT ALL ON qa_release_tracker.* TO 'qa'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Connection string: `src/QaReleaseTracker.Web/appsettings.json`
+
+On first start the app applies `database/schema.sql` and, if the database is empty, `database/seed.sql`.
+
+## Run
+
+From the repository root:
+
+```bash
+dotnet run --project src/QaReleaseTracker.Web --launch-profile http
+```
+
+Leave that terminal open while reviewing.
+
+- UI: http://localhost:5014
+- Login: `qa` / `Qa123!` or `admin` / `Admin123!`
+- API docs: http://localhost:5014/scalar
+- API key for POST/PUT: `X-Api-Key: dev-ci-key`
+
+If startup fails, MySQL is not running on port 3306 or the `qa` user is missing.
+
+## Quick test
+
+Use a fresh database for the expected seed state. On first start, **PORTAL 1.5.0** is Draft and has no test runs.
+
+1. Open http://localhost:5014 and sign in with `qa` / `Qa123!`.
+2. On **PORTAL 1.5.0**, click **Details**.
+3. Add a test run:
+   - Suite: `Smoke`
+   - Total: `40`
+   - Passed: `40`
+   - Failed: `0`
+   - Skipped: `0`
+   - `Passed + Failed + Skipped` must equal `Total`.
+4. Add a defect with title `Sample defect` and severity `Low`. Leave **Blocker** unchecked.
+5. Click **Evaluate**. The release should become **Ready** if the gate rules pass.
+6. Click **Edit release**, **Edit** on the test run, or **Edit** on the defect. Change a value, save, and confirm the new value is shown.
+7. Open **PAY 2.1.0** and click **Evaluate**. It should stay **Blocked** because of failed tests and an open Critical blocker.
+
+Optional checks:
+
+- **PORTAL 1.4.0** has a flaky Smoke suite: the first run failed, the later run passed.
+- JSON / CSV on the details page download the readiness report.
+
+## Check MySQL
+
+Open the database with one of these clients.
+
+Docker:
+
+```bash
+docker exec -it qa-release-mysql mysql -u qa -pqa_dev_password qa_release_tracker
+```
+
+Local MySQL, if `mysql` is on PATH:
+
+```bash
+mysql -u qa -pqa_dev_password qa_release_tracker
+```
+
+MySQL Workbench:
+
+- Host: `localhost`
+- Port: `3306`
+- Username: `qa`
+- Password: `qa_dev_password`
+- Default schema: `qa_release_tracker`
+
+Then run:
+
+```sql
+SELECT VERSION(), @@version_comment;
+USE qa_release_tracker;
+SHOW TABLES;
+SELECT id, version, status FROM releases;
+SELECT * FROM v_release_metrics;
+```
+
+Expected tables include `projects`, `releases`, `test_runs`, `defects`, `release_gates`, `users`, and the view `v_release_metrics`.
+
+After the quick test, `PORTAL 1.5.0` should have at least one test run, and `PAY 2.1.0` should still be `Blocked`.
+
+## Gate rules
+
+A release is **Ready** only if all of these pass:
+
+1. At least one test run exists
+2. Latest suite pass rate is at least 95%
+3. No open blocker defect
+4. No open Critical defect
+5. Latest run of each suite has no failed tests
+
+Approve works only for a Ready release whose current gates still pass.

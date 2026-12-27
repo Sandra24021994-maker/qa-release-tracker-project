@@ -1,0 +1,129 @@
+@page
+@model QaReleaseTracker.Web.Pages.Defects.EditModel
+@{
+    ViewData["Title"] = Model.Defect is null ? "Defect not found" : $"Edit {Model.Defect.Title}";
+}
+
+@if (Model.Defect is null || Model.Release is null)
+{
+    <section class="empty-state">
+        <h1>Defect was not found</h1>
+        <p>The requested defect is missing or no longer available.</p>
+        <a class="button" href="/">Back to overview</a>
+    </section>
+    return;
+}
+
+<section class="page-head">
+    <div>
+        <p class="page-kicker">@Model.Release.ProjectCode @Model.Release.Version</p>
+        <h1>Edit defect</h1>
+        <p>Update the report, reproduction details, and evidence.</p>
+    </div>
+    <a class="button secondary" href="/Releases/Details?id=@Model.Release.Id">Back to details</a>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert @(Model.IsError ? null : "success")">@Model.Message</div>
+}
+
+@if (!Model.CanEdit)
+{
+    <div class="alert">Defects cannot be changed on an approved or released version.</div>
+}
+
+<form method="post" asp-route-id="@Model.Defect.Id" enctype="multipart/form-data" class="stack form-card wide" data-validate>
+    <div class="field">
+        <label asp-for="Title">Title <span class="req" aria-hidden="true">*</span></label>
+        <input asp-for="Title" required aria-required="true" disabled="@(!Model.CanEdit)" />
+        <p class="field-error" hidden></p>
+    </div>
+    <div class="field">
+        <label asp-for="Description">Description</label>
+        <textarea asp-for="Description" rows="4" disabled="@(!Model.CanEdit)"></textarea>
+    </div>
+    <div class="field">
+        <label asp-for="StepsToReproduce">Steps to reproduce</label>
+        <textarea asp-for="StepsToReproduce" rows="5" disabled="@(!Model.CanEdit)"></textarea>
+    </div>
+    <div class="field">
+        <label asp-for="ExpectedResult">Expected result</label>
+        <textarea asp-for="ExpectedResult" rows="3" disabled="@(!Model.CanEdit)"></textarea>
+    </div>
+    <div class="field">
+        <label asp-for="ActualResult">Actual result</label>
+        <textarea asp-for="ActualResult" rows="3" disabled="@(!Model.CanEdit)"></textarea>
+    </div>
+    <div class="field">
+        <label asp-for="Severity">Severity <span class="req" aria-hidden="true">*</span></label>
+        <select asp-for="Severity" required aria-required="true" disabled="@(!Model.CanEdit)">
+            @foreach (var severity in Enum.GetValues<DefectSeverity>())
+            {
+                <option value="@severity">@severity</option>
+            }
+        </select>
+        <p class="field-error" hidden></p>
+    </div>
+    <div class="field">
+        <label asp-for="Status">Status <span class="req" aria-hidden="true">*</span></label>
+        <select asp-for="Status" required aria-required="true" disabled="@(!Model.CanEdit)">
+            @foreach (var status in Enum.GetValues<DefectStatus>())
+            {
+                <option value="@status">@status</option>
+            }
+        </select>
+        <p class="field-error" hidden></p>
+    </div>
+    <label class="check"><input asp-for="IsBlocker" disabled="@(!Model.CanEdit)" /> Blocker</label>
+    <div class="field">
+        <label asp-for="ExternalKey">External key</label>
+        <input asp-for="ExternalKey" disabled="@(!Model.CanEdit)" />
+    </div>
+    @if (Model.CanEdit)
+    {
+        <div class="field">
+            <label asp-for="Images">Images</label>
+            <input asp-for="Images" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple />
+        </div>
+        <div class="field">
+            <label asp-for="Video">Video</label>
+            <input asp-for="Video" type="file" accept="video/mp4,video/webm" />
+        </div>
+        <button class="button" type="submit">Save changes</button>
+    }
+</form>
+
+<section class="panel attachment-panel">
+    <h2>Evidence</h2>
+    @if (Model.Defect.Attachments.Count == 0)
+    {
+        <p>No images or video attached yet.</p>
+    }
+    else
+    {
+        <div class="attachment-grid">
+            @foreach (var attachment in Model.Defect.Attachments)
+            {
+                <article class="attachment-card">
+                    @if (attachment.Kind == "image")
+                    {
+                        <img src="/Defects/File?id=@attachment.Id" alt="@attachment.FileName" />
+                    }
+                    else
+                    {
+                        <video controls src="/Defects/File?id=@attachment.Id"></video>
+                    }
+                    <p>@attachment.FileName</p>
+                    @if (Model.CanEdit)
+                    {
+                        <form method="post" asp-page-handler="DeleteAttachment" asp-route-id="@Model.Defect.Id">
+                            <input type="hidden" name="attachmentId" value="@attachment.Id" />
+                            <button type="submit">Remove</button>
+                        </form>
+                    }
+                </article>
+            }
+        </div>
+    }
+</section>

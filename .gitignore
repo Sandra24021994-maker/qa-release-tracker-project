@@ -1,0 +1,25 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.userosscache
+*.sln.docstates
+
+## OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+## IDE
+.idea/
+*.swp
+
+## Secrets / local
+appsettings.*.local.json
+.env
+
+## Uploaded defect evidence
+uploads/
+src/QaReleaseTracker.Web/uploads/

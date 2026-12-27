@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/QaReleaseTracker.Application/QaReleaseTracker.Application.csproj" />
+    <Project Path="src/QaReleaseTracker.Domain/QaReleaseTracker.Domain.csproj" />
+    <Project Path="src/QaReleaseTracker.Infrastructure/QaReleaseTracker.Infrastructure.csproj" />
+    <Project Path="src/QaReleaseTracker.Web/QaReleaseTracker.Web.csproj" />
+  </Folder>
+</Solution>
