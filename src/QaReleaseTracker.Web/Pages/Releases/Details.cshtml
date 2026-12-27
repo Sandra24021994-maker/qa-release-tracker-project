@@ -22,6 +22,7 @@
         <p class="meta-row">
             <span>@Model.Release.TargetEnv</span>
             <span class="badge status-@Model.Release.Status.ToString().ToLowerInvariant()">@Model.Release.Status</span>
+            <span>Planned date: @(Model.Release.ReleaseDate?.ToString("yyyy-MM-dd") ?? "-")</span>
         </p>
     </div>
     <div class="head-actions">
