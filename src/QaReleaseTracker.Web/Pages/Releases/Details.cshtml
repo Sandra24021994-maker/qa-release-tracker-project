@@ -57,7 +57,7 @@
     </article>
     <article>
         <h2>Pass rate</h2>
-        <p class="score">@(Model.Readiness.TestRunCount == 0 ? "-" : $"{Model.Readiness.PassRate}%")</p>
+        <p class="score">@(Model.Readiness.PassRate is null ? "-" : $"{Model.Readiness.PassRate}%")</p>
     </article>
     <article>
         <h2>Open blockers</h2>

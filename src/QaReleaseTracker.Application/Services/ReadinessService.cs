@@ -24,6 +24,8 @@ public class ReadinessService
         var metrics = await _repository.GetMetricsAsync(releaseId, cancellationToken);
         var evaluations = ReleaseGateRules.Evaluate(release);
         var score = ReleaseGateRules.CalculateReadinessScore(release, metrics);
+        var testRunCount = metrics?.TestRunCount ?? release.TestRuns.Count;
+        decimal? passRate = testRunCount == 0 ? null : metrics?.PassRate ?? 0;
 
         var gates = evaluations
             .Select(e =>
@@ -46,11 +48,11 @@ public class ReadinessService
             release.TargetEnv.ToString(),
             release.Status,
             score,
-            metrics?.PassRate ?? 0,
+            passRate,
             metrics?.OpenBlockers ?? release.Defects.Count(d => d.IsBlocker && d.IsOpen()),
             metrics?.OpenDefects ?? release.Defects.Count(d => d.IsOpen()),
             metrics?.FlakySuites ?? ReleaseGateRules.CountFlakySuites(release.TestRuns),
-            metrics?.TestRunCount ?? release.TestRuns.Count,
+            testRunCount,
             ReleaseGateRules.BlockingReasons(evaluations),
             gates,
             DateTime.UtcNow);
@@ -68,7 +70,7 @@ public class ReadinessService
             Csv(report.TargetEnv),
             report.Status,
             report.Score.ToString(CultureInfo.InvariantCulture),
-            report.PassRate.ToString(CultureInfo.InvariantCulture),
+            report.PassRate is null ? "-" : report.PassRate.Value.ToString(CultureInfo.InvariantCulture),
             report.OpenBlockers,
             report.OpenDefects,
             report.FlakySuites,

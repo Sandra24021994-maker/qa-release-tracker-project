@@ -23,7 +23,7 @@ public sealed record ReadinessReportDto(
     string TargetEnv,
     ReleaseStatus Status,
     decimal Score,
-    decimal PassRate,
+    decimal? PassRate,
     int OpenBlockers,
     int OpenDefects,
     int FlakySuites,
