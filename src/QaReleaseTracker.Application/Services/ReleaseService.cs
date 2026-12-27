@@ -165,8 +165,17 @@ public class ReleaseService
                 .ThenBy(d => d.Title)
                 .Select(DefectMapper.ToDto)
                 .ToList(),
-            release.Gates
-                .OrderBy(g => g.RuleName)
-                .Select(g => new ReleaseGateDto(g.Id, g.RuleName, g.Passed, g.EvaluatedAt, null))
+            ReleaseGateRules.Evaluate(release)
+                .OrderBy(e => e.RuleName)
+                .Select(e =>
+                {
+                    var stored = release.Gates.FirstOrDefault(g => g.RuleName == e.RuleName);
+                    return new ReleaseGateDto(
+                        stored?.Id ?? 0,
+                        e.RuleName,
+                        e.Passed,
+                        stored?.EvaluatedAt ?? DateTime.UtcNow,
+                        e.Reason);
+                })
                 .ToList());
 }
