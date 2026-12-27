@@ -32,7 +32,7 @@ public class Release
 
     public void MarkInTestingAfterChange()
     {
-        if (Status is ReleaseStatus.Ready or ReleaseStatus.Blocked)
+        if (Status is ReleaseStatus.Draft or ReleaseStatus.Ready or ReleaseStatus.Blocked)
         {
             Status = ReleaseStatus.InTesting;
         }
