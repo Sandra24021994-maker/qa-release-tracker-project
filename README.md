@@ -76,7 +76,8 @@ Leave that terminal open while reviewing.
 - UI: http://localhost:5014
 - Login: `qa` / `Qa123!` or `admin` / `Admin123!`
 - API docs: http://localhost:5014/scalar
-- API key for POST/PUT: `X-Api-Key: dev-ci-key`
+- API key for `/api` requests: `X-Api-Key: dev-ci-key`
+- Signed-in browser users can open JSON and CSV readiness links without typing the API key.
 
 If startup fails, MySQL is not running on port 3306 or the `qa` user is missing.
 

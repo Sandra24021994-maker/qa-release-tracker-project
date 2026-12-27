@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.Features;
@@ -26,6 +27,17 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.Cookie.Name = "QaReleaseTracker.Auth";
+        options.Events.OnRedirectToLogin = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api"))
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            }
+
+            context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        };
     });
 builder.Services.AddAuthorization();
 builder.Services.AddControllers()
@@ -67,8 +79,28 @@ if (app.Environment.IsDevelopment())
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api")
+        && context.User.Identity?.IsAuthenticated != true)
+    {
+        var expected = context.RequestServices.GetRequiredService<IConfiguration>()["ApiKey"];
+        var provided = context.Request.Headers[ApiKeyMiddleware.HeaderName].FirstOrDefault();
+        if (ApiKeyMiddleware.IsValidApiKey(provided, expected))
+        {
+            var identity = new ClaimsIdentity(
+            [
+                new Claim(ClaimTypes.NameIdentifier, "api-key"),
+                new Claim(ClaimTypes.Name, "API client")
+            ], "ApiKey");
+            context.User = new ClaimsPrincipal(identity);
+        }
+    }
+
+    await next();
+});
 app.UseAuthorization();
-app.MapControllers();
+app.MapControllers().RequireAuthorization();
 app.MapRazorPages();
 
 using (var scope = app.Services.CreateScope())

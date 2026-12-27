@@ -46,7 +46,7 @@ public class ApiKeyMiddleware
             || HttpMethods.IsDelete(request.Method);
     }
 
-    private static bool IsValidApiKey(string? provided, string? expected)
+    public static bool IsValidApiKey(string? provided, string? expected)
     {
         if (string.IsNullOrWhiteSpace(provided) || string.IsNullOrWhiteSpace(expected))
         {
