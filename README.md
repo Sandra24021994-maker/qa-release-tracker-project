@@ -87,6 +87,30 @@ Connection string: `src/QaReleaseTracker.Web/appsettings.json`
 
 On first start the app applies `database/schema.sql` and, if the database is empty, `database/seed.sql`.
 
+## Fresh database
+
+The quick test expects the seed data. If the overview already shows extra versions, or **PORTAL 1.5.0** is no longer Draft, reset the database.
+
+Stop the app first.
+
+Docker:
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+Local MySQL, as `root`:
+
+```sql
+DROP DATABASE IF EXISTS qa_release_tracker;
+CREATE DATABASE qa_release_tracker CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL ON qa_release_tracker.* TO 'qa'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Then start the app again. It recreates the tables and inserts the seed data.
+
 ## Run
 
 From the repository root:
@@ -107,7 +131,7 @@ If startup fails, MySQL is not running on port 3306 or the `qa` user is missing.
 
 ## Quick test
 
-Use a fresh database for the expected seed state. On first start, **PORTAL 1.5.0** is Draft and has no test runs. If that version was already used, drop and recreate the database, then start the app again.
+Start from a fresh database. See **Fresh database** above. On first start, **PORTAL 1.5.0** is Draft and has no test runs.
 
 1. Open http://localhost:5014 and sign in with `qa` / `Qa123!`.
 2. On **PORTAL 1.5.0**, click **Details**. Pass rate should show `-` because there are no test runs yet.
