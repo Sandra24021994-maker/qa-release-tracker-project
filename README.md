@@ -1,6 +1,19 @@
 # QA Release Tracker
 
-Faculty project for tracking release readiness: test runs, defects, gate rules, and a readiness report.
+QA Release Tracker is a web application for following a software version from the first tests to the release decision. A QA engineer can see whether a version is ready, blocked, or still in testing, and why.
+
+The app helps QA engineers keep test results, defects, and release rules in one place. Instead of checking several files or tickets by hand, they can open a version, add the latest results, and evaluate the release gates. The same checks are used for the readiness score, the blocking reasons, and the approve step.
+
+Main features:
+
+- Sign in and register
+- Create and edit releases for a project, environment, and planned date
+- Add and edit test runs, including suite results and duration
+- Report and edit defects with description, steps to reproduce, expected and actual results, images, and one video
+- Evaluate release gates: test runs exist, pass rate is at least 95%, no open blockers, no open Critical defects, and the latest run of each suite has no failed tests
+- See readiness score, pass rate, open blockers, flaky suites, and blocking reasons
+- Approve a release only when it is Ready and the current gates still pass
+- Download the readiness report as JSON or CSV
 
 - **Code:** C# / ASP.NET Core
 - **Database:** MySQL 8.4
